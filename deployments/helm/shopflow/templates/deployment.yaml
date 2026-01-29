@@ -1,0 +1,215 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-gateway
+  labels:
+    app: gateway
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+        - name: gateway
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["gateway"]
+          ports:
+            - containerPort: {{ .Values.gateway.port }}
+              name: http
+          env:
+            - name: GATEWAY_PORT
+              value: "{{ .Values.gateway.port }}"
+            - name: ORDERS_ADDR
+              value: "{{ .Release.Name }}-orders:{{ .Values.orders.port }}"
+            - name: PRODUCTS_ADDR
+              value: "{{ .Release.Name }}-products:{{ .Values.products.port }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-gateway
+spec:
+  selector:
+    app: gateway
+  ports:
+    - port: {{ .Values.gateway.port }}
+      targetPort: http
+      name: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-orders
+  labels:
+    app: orders
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: orders
+  template:
+    metadata:
+      labels:
+        app: orders
+    spec:
+      containers:
+        - name: orders
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["orders"]
+          ports:
+            - containerPort: {{ .Values.orders.port }}
+            - containerPort: {{ .Values.orders.grpcPort }}
+          env:
+            - name: ORDERS_PORT
+              value: "{{ .Values.orders.port }}"
+            - name: ORDERS_GRPC_PORT
+              value: "{{ .Values.orders.grpcPort }}"
+            - name: POSTGRES_DSN
+              value: "postgres://{{ .Values.postgres.user }}:{{ .Values.postgres.password }}@{{ .Values.postgres.host }}:{{ .Values.postgres.port }}/{{ .Values.postgres.database }}?sslmode=disable"
+            - name: KAFKA_BROKERS
+              value: "{{ .Values.kafka.brokers }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-orders
+spec:
+  selector:
+    app: orders
+  ports:
+    - port: {{ .Values.orders.port }}
+      name: http
+    - port: {{ .Values.orders.grpcPort }}
+      name: grpc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-products
+  labels:
+    app: products
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: products
+  template:
+    metadata:
+      labels:
+        app: products
+    spec:
+      containers:
+        - name: products
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["products"]
+          ports:
+            - containerPort: {{ .Values.products.port }}
+            - containerPort: {{ .Values.products.grpcPort }}
+          env:
+            - name: PRODUCTS_PORT
+              value: "{{ .Values.products.port }}"
+            - name: PRODUCTS_GRPC_PORT
+              value: "{{ .Values.products.grpcPort }}"
+            - name: MONGO_URI
+              value: "{{ .Values.mongo.uri }}"
+            - name: REDIS_ADDR
+              value: "{{ .Values.redis.host }}:{{ .Values.redis.port }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-products
+spec:
+  selector:
+    app: products
+  ports:
+    - port: {{ .Values.products.port }}
+      name: http
+    - port: {{ .Values.products.grpcPort }}
+      name: grpc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-notifications
+  labels:
+    app: notifications
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: notifications
+  template:
+    metadata:
+      labels:
+        app: notifications
+    spec:
+      containers:
+        - name: notifications
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["notifications"]
+          ports:
+            - containerPort: {{ .Values.notifications.port }}
+          env:
+            - name: NOTIFICATIONS_PORT
+              value: "{{ .Values.notifications.port }}"
+            - name: KAFKA_BROKERS
+              value: "{{ .Values.kafka.brokers }}"
+            - name: RABBITMQ_URL
+              value: "{{ .Values.rabbitmq.url }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-notifications
+spec:
+  selector:
+    app: notifications
+  ports:
+    - port: {{ .Values.notifications.port }}
+      name: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-search
+  labels:
+    app: search
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: search
+  template:
+    metadata:
+      labels:
+        app: search
+    spec:
+      containers:
+        - name: search
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["search"]
+          ports:
+            - containerPort: {{ .Values.search.port }}
+          env:
+            - name: SEARCH_PORT
+              value: "{{ .Values.search.port }}"
+            - name: ELASTICSEARCH_URL
+              value: "{{ .Values.elasticsearch.url }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-search
+spec:
+  selector:
+    app: search
+  ports:
+    - port: {{ .Values.search.port }}
+      name: http

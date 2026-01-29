@@ -1,0 +1,59 @@
+// jenkins pipeline: build, test, docker, helm, wow
+pipeline {
+  agent any
+  environment {
+    IMAGE = 'shopflow'
+    TAG = "${env.BUILD_NUMBER ?: 'latest'}"
+  }
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+    stage('Deps') {
+      steps {
+        sh 'go mod download'
+      }
+    }
+    stage('Test') {
+      steps {
+        sh 'go test -v -race ./...'
+      }
+    }
+    stage('Build') {
+      steps {
+        sh 'go build -o bin/gateway ./cmd/gateway'
+        sh 'go build -o bin/orders ./cmd/orders'
+        sh 'go build -o bin/products ./cmd/products'
+        sh 'go build -o bin/notifications ./cmd/notifications'
+        sh 'go build -o bin/search ./cmd/search'
+      }
+    }
+    stage('Docker Build') {
+      steps {
+        script {
+          docker.build("${IMAGE}:${TAG}", ".")
+        }
+      }
+    }
+    stage('Docker Push') {
+      when { expression { env.DOCKER_REGISTRY } }
+      steps {
+        sh "docker tag ${IMAGE}:${TAG} ${env.DOCKER_REGISTRY}/${IMAGE}:${TAG}"
+        sh "docker push ${env.DOCKER_REGISTRY}/${IMAGE}:${TAG}"
+      }
+    }
+    stage('Helm') {
+      when { expression { env.HELM_RELEASE } }
+      steps {
+        sh "helm upgrade --install ${env.HELM_RELEASE} ./deployments/helm/shopflow -n shopflow --create-namespace --set image.tag=${TAG}"
+      }
+    }
+  }
+  post {
+    always {
+      cleanWs()
+    }
+  }
+}

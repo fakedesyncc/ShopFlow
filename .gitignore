@@ -1,0 +1,12 @@
+bin/
+gateway
+orders
+products
+notifications
+search
+*.exe
+coverage.out
+coverage.html
+.idea/
+.vscode/
+*.test

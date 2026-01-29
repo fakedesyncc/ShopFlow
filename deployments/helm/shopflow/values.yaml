@@ -1,0 +1,37 @@
+replicaCount: 1
+image:
+  repository: shopflow
+  tag: latest
+  pullPolicy: IfNotPresent
+
+gateway:
+  port: 8080
+orders:
+  port: 8081
+  grpcPort: 50051
+products:
+  port: 8082
+  grpcPort: 50052
+notifications:
+  port: 8083
+search:
+  port: 8084
+
+postgres:
+  host: postgres
+  port: 5432
+  database: shopflow
+  user: postgres
+  password: postgres
+
+redis:
+  host: redis
+  port: 6379
+mongo:
+  uri: mongodb://mongo:27017
+kafka:
+  brokers: kafka:29092
+rabbitmq:
+  url: amqp://guest:guest@rabbitmq:5672/
+elasticsearch:
+  url: http://elasticsearch:9200
